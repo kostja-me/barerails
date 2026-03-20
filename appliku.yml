@@ -1,0 +1,34 @@
+# Appliku: https://appliku.com/llms.txt — build → release → web process.
+# Dashboard: set RAILS_MASTER_KEY to the contents of config/master.key (repo secret, not committed).
+
+build_settings:
+  build_image: dockerfile
+  dockerfile_path: Dockerfile
+  # Must match the HTTP port the container listens on (Thruster + Puma in this image use 80).
+  container_port: 80
+  environment_variables:
+    - name: DATABASE_URL
+      from_database:
+        name: db
+        property: private_connection_url
+    - name: ALLOWED_HOSTS
+      from_domains: true
+    - name: RAILS_MASTER_KEY
+      source: manual
+    - name: RAILS_ENV
+      value: production
+    - name: SOLID_QUEUE_IN_PUMA
+      value: "true"
+    - name: RAILS_ASSUME_SSL
+      value: "1"
+
+services:
+  web:
+    command: "./bin/docker-entrypoint ./bin/thrust ./bin/rails server"
+    scale: 1
+  release:
+    command: "bundle exec rails db:prepare"
+
+databases:
+  db:
+    type: postgresql_17
