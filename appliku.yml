@@ -24,10 +24,15 @@ build_settings:
 
 services:
   web:
-    command: "./bin/docker-entrypoint ./bin/thrust ./bin/rails server"
+    # Your Dockerfile has an ENTRYPOINT that runs `rails db:prepare` when
+    # `rails server` starts. We still keep the `release` step for installing
+    # Solid Queue/Cache/Cable tables first.
+    command: "./bin/thrust ./bin/rails server"
     scale: 1
   release:
-    command: "bundle exec rails db:prepare"
+    # Solid Queue / Cache / Cable table setup is done via `solid_*:install`
+    # (copies migrations into the app), then we run `db:prepare` to apply them.
+    command: "bundle exec rails solid_cache:install && bundle exec rails solid_queue:install && bundle exec rails solid_cable:install && bundle exec rails db:prepare"
 
 databases:
   db:
